@@ -8,7 +8,7 @@ case "$1" in
     echo "Daily run: $([ "$(kv_get enabled)" = 1 ] && echo on || echo OFF), between $START_FROM and $START_TO"
     [ -e ../STOP ] && echo "PAUSED: $(cat ../STOP)"
     echo "Limit: $(limit_text)"
-    [ -d ../lock ] && echo "Running now"
+    lock_alive && echo "Running now"
     echo "Last result: $(kv_get last_result)"
     db "select f.account||': '||sum(status='cleaned')||' done, '||sum(status in ('on_phone','uploaded'))||' uploading, '||sum(status='refused')||' refused, '||ifnull((select v from kv where k='left_'||f.account),'?')||' left on NAS' from files f group by f.account;";;
   limit)
@@ -29,6 +29,7 @@ case "$1" in
     u=$(account_field "$2" 2); f=$(account_field "$2" 6); [ -n "$2" ] && [ -n "$u" ] && [ -n "$f" ] || { echo "use: trust <name from accounts.conf>"; exit 1; }
     a=$(google_accounts "$u"); [ -n "$a" ] && [ "$(printf '%s\n' "$a" | wc -l)" -eq 1 ] || { echo "Android user $u must have exactly one Google account"; exit 1; }
     printf '%s' "$a" | sha256sum | cut -c1-64 > "../accounts/$f"; echo "$2: will only upload to $(printf '%s' "$a" | sed 's/^\(..\)[^@]*/\1***/')";;
+  app)     . "$NP_MOD/lib/app.sh";;
   doctor)  . "$NP_MOD/lib/doctor.sh";;
   log)     tail -n "${2:-30}" ../logs/nasphotos.log;;
   *) echo "nasphotos status | limit [toggle | gb 2-20 [max] | files 200-2000 [max]] | run 5gb|300files [account] | check | pause | resume | enable | disable | trust <account> | doctor | log";;

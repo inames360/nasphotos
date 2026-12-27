@@ -10,7 +10,7 @@ np() { dash "$NP_MOD/nasphotos" "$@"; }
 runner='echo $$ > $SIM/runner; . $NP_MOD/lib/load.sh; run_all "$0" "$1"; echo "rc=$? $WHY"'
 run() { dash -c "$runner" "$1" "$2"; }
 q() { echo "$1" | "$SQLITE" -batch "$NP_DATA/state.db"; }
-nasfile() { mkdir -p "$(dirname "$SIM/nas/$1")"; { echo "$1"; head -c "$2" /dev/zero; } > "$SIM/nas/$1"; touch -d "$3" "$SIM/nas/$1"; }
+nasfile() { mkdir -p "$(dirname "$SIM/nas/$1")"; echo "$1" > "$SIM/nas/$1"; truncate -s $(( $2 + ${#1} + 1 )) "$SIM/nas/$1"; touch -d "$3" "$SIM/nas/$1"; }
 phone() { ls "$SIM/media/$1/DCIM/NASImport" 2>/dev/null | wc -l | tr -d ' '; }
 
 mkdir -p "$NP_DATA/accounts" "$SIM/nas/home/Photos" "$SIM/nas/homes/ping/Photos"
@@ -88,11 +88,13 @@ echo "== amount by number of files"
 i=1; while [ $i -le 12 ]; do nasfile "$P/n/N$i.jpg" $i "2026-09-01 10:$((i+10))"; i=$((i+1)); done
 has "extra run of 5 files" "$(run 5files ping)" "ping: 5 photos"
 ok "oldest first" "$(q "select group_concat(name) from (select name from files where src like 'n/%' order by mtime)")" "N1.jpg,N2.jpg,N3.jpg,N4.jpg,N5.jpg"
+fi; if group sizes; then
+run "" "" >/dev/null
 echo "== amount by size"
 for i in 1 2 3 4; do nasfile "$P/big/B$i.mp4" 419430400 "2026-10-0$i 10:00"; done
-run 20files ping >/dev/null
-q "delete from files where src like 'big/%'" ; echo "delete from remote_media where filename like 'B%.mp4'" | "$SQLITE" "$SIM/g10.db"
 has "1 GB = 3 files of 400 MB" "$(run 1gb ping)" "ping: 3 photos, 1200 MB"
+fi; if group daily; then
+run "" "" >/dev/null
 echo "== daily limit counts what was already sent"
 np limit files 200 >/dev/null; q "insert into files select 'ping','fake/'||value,'f'||value,1,'','cleaned',strftime('%s','now')-5,0,'' from generate_series(1,197)" 2>/dev/null
 has "limit reached: nothing sent" "$(run "" ping)" "ping: 0 photos"
@@ -139,5 +141,21 @@ touch "$NP_DATA/rclone.conf"; has "doctor finds nothing wrong" "$(np doctor)" "N
 echo "alter table remote_media rename column quota_charged_bytes to other;" | "$SQLITE" "$SIM/g0.db"
 has "unknown Google Photos version: doctor says so" "$(np doctor)" "PROBLEM  me: this version of Google Photos"
 has "unknown Google Photos version: nothing is sent" "$(run 1gb me)" "cannot read Google Photos"; ok "nothing copied" "$(phone 0)" 0
+fi; if group app; then
+echo "== phone app and restarts"
+boot=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo none)
+r=$(np app); has "answers before the first run" "$r" "account=ping|0|0|0||0|0"; has "answer is complete" "$r" "end=1"
+has "standard limits" "$r" "gb=6 12"
+np limit files 300 900 >/dev/null; has "shows the new limit" "$(np app | tr "\n" " ")" "limit_mode=files gb=6 12 files=300 900"
+np run 2gb ping >/dev/null; has "shows a waiting request" "$(np app)" "pending=2gb ping"; unlink "$NP_DATA/run_now"
+mkdir "$NP_DATA/lock"; echo "$$ other-boot" > "$NP_DATA/lock/pid"; ok "lock from before a restart: not running" "$(np app | grep -c "^running")" 0
+has "lock from before a restart: next run starts" "$(run 1gb ping)" "rc=0"
+mkdir "$NP_DATA/lock"; echo "$$ $boot" > "$NP_DATA/lock/pid"; echo "ping|copy|3|9" > "$NP_DATA/stage"
+has "shows the current step" "$(np app)" "stage=ping|copy|3|9"; has "second run is refused" "$(run 1gb ping)" "rc=3"
+unlink "$NP_DATA/lock/pid"; rmdir "$NP_DATA/lock"
+r=$(np app); has "counts after the run" "$r" "account=ping|5|0|1|0|6|6"; ok "no step left over after a run" "$(np app | grep -c "^running")" 0
+touch "$SIM/no_wifi"; has "shows the problem" "$(np app)" "problem=not on Wi-Fi"; unlink "$SIM/no_wifi"
+np pause >/dev/null; has "shows the pause" "$(np app)" "paused=paused by hand"; np resume >/dev/null
+printf "[nas]\ntype = smb\nhost = 10.0.0.1\nuser = reader\npass = SECRET\n" > "$NP_DATA/rclone.conf"; r=$(np app); has "shows NAS address and user" "$r" "nas=10.0.0.1|reader"; ok "never shows the password" "$(echo "$r" | grep -c SECRET)" 0
 fi
 echo; echo "passed $pass, failed $fail"; [ $fail = 0 ]

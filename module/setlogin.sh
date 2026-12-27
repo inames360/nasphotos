@@ -5,7 +5,7 @@ IFS= read -r host; IFS= read -r user; IFS= read -r pass
 cr=$(printf '\r'); host=${host%"$cr"}; user=${user%"$cr"}; pass=${pass%"$cr"}
 [ -n "$host" ] && [ -n "$user" ] && [ -n "$pass" ] || { echo "empty input, nothing saved"; exit 1; }
 p=$(printf '%s\n' "$pass" | "$M/bin/rclone" obscure - 2>/dev/null); [ -n "$p" ] || { echo "could not store the password"; exit 1; }
-printf '[nas]\ntype = smb\nhost = %s\nuser = %s\npass = %s\n' "$host" "$user" "$p" > $D/rclone.conf
+printf '[nas]\ntype = smb\nhost = %s\nuser = %s\npass = %s\n' "$host" "$user" "$p" > $D/rclone.new && mv $D/rclone.new $D/rclone.conf || { echo "could not store the password"; exit 1; }
 echo saved
 while IFS='|' read -r name x folder y; do
   case "$name" in ''|'#'*) continue;; esac

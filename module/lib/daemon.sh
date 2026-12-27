@@ -1,6 +1,7 @@
 # Runs from boot. Starts one run a day at a random time in the window, plus runs asked for by hand.
 . "$NP_MOD/lib/load.sh"
-echo $$ > ../daemon.pid
+echo "$$ $(boot_id)" > ../daemon.pid
+lock_alive || unlock       # left over from a power cut
 log "daemon started"
 why=
 tick() {

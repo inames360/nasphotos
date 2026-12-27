@@ -11,7 +11,7 @@ screen_idle() {       # waits until the screen has been off for IDLE_MIN minutes
 go_space() {          # brings a space to the front, never while somebody is using the phone
   local t=0 i woke=
   if [ "$(cur_user)" = "$1" ] && unlocked "$1"; then return 0; fi
-  screen_idle "${2:-60}" || { WHY="phone is in use"; return 1; }
+  stage idle; screen_idle "${2:-60}" || { WHY="phone is in use"; return 1; }
   while [ $t -lt 4 ]; do
     [ "$(cur_user)" = "$1" ] || switch_user "$1"
     i=0
@@ -61,12 +61,13 @@ drop table if exists l; create table l(t text, size integer, src text);
     select count(*), ifnull(sum(size),0) from c;"
 }
 copy_picked() {       # $1 account, $2 user, $3 folder. Sets COPIED
-  local dir src size mtime name dst used fail=0; dir=$(media_dir "$2"); COPIED=0
+  local dir src size mtime name dst used total fail=0; dir=$(media_dir "$2"); COPIED=0
   mkdir -p "$dir" && own_file "$2" "$dir" 775 || { WHY="cannot create the phone folder"; return 1; }
   db "select size, mtime, name, src from pick order by rn;" > pick.tsv || { WHY="state database error"; return 1; }
+  total=$(wc -l < pick.tsv | tr -d ' ')
   while IFS="$TAB" read -r size mtime name src; do
     [ -e ../STOP ] && break
-    dst=$name
+    stage copy $COPIED $total; dst=$name
     used=$(db "select count(*) from files where account='$1' and lower(name)=lower('$(esc "$name")');" </dev/null)
     [ "${used:-0}" != 0 ] && dst="${name%.*}_$(printf '%s' "$src" | md5sum | cut -c1-6).${name##*.}"
     db "insert or replace into files values('$1','$(esc "$src")','$(esc "$dst")',$size,'$mtime','copying',strftime('%s','now')+0,null,'');" </dev/null || { WHY="state database error"; return 1; }
@@ -86,6 +87,7 @@ wait_uploads() {      # $1 account, $2 user, $3 minutes
   WAITING=$(waiting "$1")
   while [ "$WAITING" -gt 0 ]; do
     [ "$(date +%s)" -ge $end ] && return 0
+    stage upload
     sleep $((CHECK_MIN * 60))
     # somebody opened the other space: wait until the phone is idle again, uploads pause meanwhile
     go_space "$2" 60 || continue
@@ -101,9 +103,9 @@ wait_uploads() {      # $1 account, $2 user, $3 minutes
 }
 # $1 name $2 user $3 folder $4 min year $5 start date $6 fingerprint file; $7 day, $8 time the run began, $9 extra ("5gb", "300files" or empty)
 run_account() {
-  local rc free mode amount got rest name; WHY=; COPIED=0; WAITING=0
+  local rc free mode amount got rest name; STAGE_ACC=$1; WHY=; COPIED=0; WAITING=0
   go_space "$2" "$IDLE_WAIT_MIN" || return 1
-  account_ok "$2" "$6" || { WHY="wrong Google account in this space"; return 2; }
+  stage check; account_ok "$2" "$6" || { WHY="wrong Google account in this space"; return 2; }
   photos_open "$2"
   # copies cut off by a power loss: remove and copy again
   db "select name from files where account='$1' and status='copying';" > part.txt
@@ -127,7 +129,7 @@ run_account() {
   amount=$(( amount - $(db "select $got from files where account='$1' and pushed>=$8;") ))
   if [ $amount -le 0 ]; then log "$1: today's amount is reached"; return 0; fi
   free=$(( $(free_mb) - KEEP_FREE_GB * 1024 )); [ $free -gt 500 ] || { WHY="phone storage is low"; return 1; }
-  nas_ok "$3" && nas_list "$3" || { WHY="NAS not reachable"; return 1; }
+  stage list; nas_ok "$3" && nas_list "$3" || { WHY="NAS not reachable"; return 1; }
   rest=$(pick_files "$1" "$4" "$5" $mode $amount $free) || { WHY="could not choose files"; return 1; }
   log "$1: new on NAS: ${rest%%$TAB*} files, $(( ${rest##*$TAB} / 1048576 )) MB; this batch: $(db "select count(*)||' files, '||(ifnull(sum(size),0)/1048576)||' MB' from pick;") (limit $amount $mode)"
   kv_set "left_$1" "${rest%%$TAB*}"

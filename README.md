@@ -13,6 +13,10 @@ A root module for an old Android phone that sits on its charger. Every evening i
 - Optional storage guard: stops and notifies you as soon as an upload counts against your Google storage.
 - Never writes to the NAS. Deletes only the copies it made in `DCIM/NASImport`.
 
+## The app
+
+A small app (Android 10+, English and Chinese, light and dark) shows what is going on and does the everyday things: progress per account, daily limit by size or number, upload now, pause, automatic on/off, NAS login, a full check and the log. It has no network access of its own beyond looking up the NAS name, and asks Magisk for root the first time. Everything also works without it.
+
 ## What it needs
 
 | | |
@@ -27,7 +31,7 @@ Android 11 and newer, and other Google Photos versions, are **untested**. Run `n
 
 ## Setup
 
-1. Build the module: `./get_tools.ps1`, then `./build.ps1`. Install `build/nasphotos-v0.1.zip` in the Magisk app and reboot.
+1. Build the module: `./get_tools.ps1`, then `./build.ps1`. Install `build/nasphotos-module.zip` in the Magisk app and reboot. For the app: `./build_app.ps1` (needs the Android SDK and a JDK), then install `build/nasphotos-app-*.apk`, open it and allow root.
 2. On the phone, as root, add one line per person to `/data/adb/nasphotos/accounts.conf`:
 
    ```
@@ -35,7 +39,7 @@ Android 11 and newer, and other Google Photos versions, are **untested**. Run `n
    anna|0|homes/anna/Photos|2026|2026-01-01|anna.sha256
    ```
 
-3. Create a **read-only** NAS user for these folders and run `./set_nas_login.ps1 -Nas <name or IP>`. For other storage types, write a remote called `nas` into `/data/adb/nasphotos/rclone.conf`.
+3. Create a **read-only** NAS user for these folders and enter it in the app under *More → NAS login*, or run `./set_nas_login.ps1 -Nas <name or IP>` on the PC. For other storage types, write a remote called `nas` into `/data/adb/nasphotos/rclone.conf`.
 4. Confirm each Google account: `nasphotos trust anna`. Only a fingerprint is stored.
 5. `nasphotos doctor`, then `nasphotos check` (lists what would be sent, in `/data/adb/nasphotos/logs`), then `nasphotos run 1gb anna`.
 6. When that worked: `nasphotos enable`.

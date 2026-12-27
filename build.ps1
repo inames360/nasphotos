@@ -1,6 +1,6 @@
 # Packs the Magisk module. It contains no password, account name or photo list.
 $ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.IO.Compression
-$m = "$PSScriptRoot\module"; $zip = "$PSScriptRoot\build\nasphotos-v0.1.zip"; New-Item -ItemType Directory -Force "$PSScriptRoot\build" | Out-Null
+$m = "$PSScriptRoot\module"; $zip = "$PSScriptRoot\build\nasphotos-module.zip"; New-Item -ItemType Directory -Force "$PSScriptRoot\build" | Out-Null
 foreach ($f in 'bin\rclone', 'bin\sqlite3') { if (-not (Test-Path "$m\$f")) { throw "missing $f" } }
 if (Test-Path $zip) { Remove-Item -LiteralPath $zip }
 $fs = [IO.File]::Create($zip); $za = [IO.Compression.ZipArchive]::new($fs, 'Create')

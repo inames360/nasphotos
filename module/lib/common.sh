@@ -19,6 +19,10 @@ rotate_log() {
   return 0
 }
 
+# What a run is doing right now, for the app: account|step|number|of
+STAGE_ACC=
+stage() { [ -n "$DRY" ] || echo "$STAGE_ACC|$1|$2|$3" > ../stage; }
+
 # ---- state database ----
 db()  { printf '.timeout 10000\n%s\n' "$1" | "$SQLITE" -batch -bail -noheader -separator "$TAB" ../state.db; }
 esc() { printf '%s' "$1" | sed "s/'/''/g"; }            # text for use between '...' in SQL
