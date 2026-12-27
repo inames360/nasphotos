@@ -14,7 +14,7 @@ nasfile() { mkdir -p "$(dirname "$SIM/nas/$1")"; { echo "$1"; head -c "$2" /dev/
 phone() { ls "$SIM/media/$1/DCIM/NASImport" 2>/dev/null | wc -l | tr -d ' '; }
 
 mkdir -p "$NP_DATA/accounts" "$SIM/nas/home/Photos" "$SIM/nas/homes/ping/Photos"
-echo "START_FROM=19:30" > "$NP_DATA/config.sh"     # an old, short config must keep working
+printf "START_FROM=19:30\nSTOP_IF_CHARGED=1\n" > "$NP_DATA/config.sh"     # an old, short config must keep working
 printf 'me|0|home/Photos|2026|2026-01-01|me.sha\nping|10|homes/ping/Photos|2026|2026-07-01|ping.sha\n' > "$NP_DATA/accounts.conf"
 printf 'me@example.com' | sha256sum | cut -c1-64 | tr 'a-f' 'A-F' > "$NP_DATA/accounts/me.sha"
 printf 'ping@example.com' | sha256sum | cut -c1-64 > "$NP_DATA/accounts/ping.sha"
@@ -94,7 +94,7 @@ run 20files ping >/dev/null
 q "delete from files where src like 'big/%'" ; echo "delete from remote_media where filename like 'B%.mp4'" | "$SQLITE" "$SIM/g10.db"
 has "1 GB = 3 files of 400 MB" "$(run 1gb ping)" "ping: 3 photos, 1200 MB"
 echo "== daily limit counts what was already sent"
-np limit files 200 >/dev/null; q "insert into files select 'ping','fake/'||value,'f'||value,1,'','cleaned',strftime('%s','now')+0,0,'' from generate_series(1,197)" 2>/dev/null
+np limit files 200 >/dev/null; q "insert into files select 'ping','fake/'||value,'f'||value,1,'','cleaned',strftime('%s','now')-5,0,'' from generate_series(1,197)" 2>/dev/null
 has "limit reached: nothing sent" "$(run "" ping)" "ping: 0 photos"
 
 fi; if group problems; then

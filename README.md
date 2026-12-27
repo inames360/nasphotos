@@ -10,7 +10,7 @@ A root module for an old Android phone that sits on its charger. Every evening i
 - Checks that the right Google account is signed in before it sends anything.
 - Daily limit per account, switchable: **2–20 GB** or **200–2000 files**, fixed or random within a range.
 - Remembers every file, so a power cut or reboot does not send photos twice.
-- Stops and notifies you when an upload starts to use Google storage (can be turned off).
+- Optional storage guard: stops and notifies you as soon as an upload counts against your Google storage.
 - Never writes to the NAS. Deletes only the copies it made in `DCIM/NASImport`.
 
 ## What it needs
@@ -64,7 +64,9 @@ Put only the lines you want to change into `/data/adb/nasphotos/config.sh`. All 
 
 - `rclone` only disguises the NAS password, it does not encrypt it. Anyone with root on the phone can read it, so use a login that can do nothing but read the photo folders.
 - This module does not change what Google charges for. Tools that make a phone look like another model to get free storage are against Google's terms and can cost you the account; none is included here.
+- Use it only with your own photos and accounts, or with the clear consent of the person they belong to.
 - Google Photos should not be your only copy.
+- This is an independent project. It is not made, approved or supported by Google, Synology, Xiaomi or Magisk; their names belong to their owners and are used only to say what it works with.
 
 ## Tests
 

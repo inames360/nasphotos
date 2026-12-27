@@ -13,4 +13,4 @@ MAX_TEMP=45          # do not start above this battery temperature (Celsius)
 MAIN_USER=0          # Android user (space) to return to at the end
 PHOTOS_PKG=com.google.android.apps.photos
 REQUIRE_MODULE=      # id of a module that must be active before anything is uploaded; empty = no check
-STOP_IF_CHARGED=1    # 1 = stop everything when a new upload uses Google storage; 0 = uploads may use storage
+STOP_IF_CHARGED=0    # 1 = stop and notify as soon as a new upload counts against the Google storage; 0 = that is fine

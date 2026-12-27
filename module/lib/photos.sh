@@ -39,7 +39,7 @@ check_uploads() {     # $1 account, $2 user
       where l.filepath like '%/DCIM/NASImport/%' group by 1;
     create temp table ref as select filename n from g.local_media
       where filepath like '%/DCIM/NASImport/%' and $PERM_FAILED;
-    -- charged now = spoof broken; an older item that was charged back then is not
+    -- CHARGED = this upload uses storage; an older item that was charged back then does not count
     update files set status='uploaded', note=(select case when q=0 then '' when t>=files.pushed-3600 then 'CHARGED' else 'was already there, charged before' end from hit where n=files.name)
       where account='$1' and status='on_phone' and name in (select n from hit);
     update files set status='refused', done=strftime('%s','now')+0
