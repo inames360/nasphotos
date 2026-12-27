@@ -37,7 +37,7 @@ pick_files() {
   local off within; off=$(date +%z | sed 's/\(...\)\(..\)/\1:\2/')
   if [ "$4" = files ]; then within="rn<=$5"; else within="before_b<$5*1048576"; fi
   db "attach 'gp/gphotos0.db' as g;
-create temp table l(t text, size integer, src text);
+drop table if exists l; create table l(t text, size integer, src text);
 .mode ascii
 .separator \"\\t\" \"\\n\"
 .import list.tsv l
@@ -45,6 +45,7 @@ create temp table l(t text, size integer, src text);
 .separator \"\\t\" \"\\n\"
     create temp table c as
       select src, cast(size as integer) size, datetime(t,'$off') mtime, replace(src, rtrim(src, replace(src,'/','')), '') name from l;
+    drop table l;
     delete from c where size<=0 or cast(substr(mtime,1,4) as integer)<$2 or name like '.%'
       or lower(replace(name, rtrim(name, replace(name,'.','')), '')) not in ('jpg','jpeg','heic','heif','png','gif','webp','dng','mp4','mov','m4v','3gp');
     delete from c where src in (select src from files where account='$1');
