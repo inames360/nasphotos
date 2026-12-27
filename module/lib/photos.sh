@@ -18,7 +18,7 @@ photos_snapshot() {
     bad="no copy"
     if photos_db_copy "$1"; then
       # a damaged full-text SEARCH index inside the app's own DB is harmless here
-      bad=$(echo 'pragma quick_check;' | "$SQLITE" -batch gp/gphotos0.db 2>&1 | tr -d '\r' | grep -v -e '^ok' -e '^malformed inverted index for FTS. table main\.search_' | head -1)
+      bad=$(echo 'pragma quick_check;' | "$SQLITE" -batch gp/gphotos0.db 2>&1 | tr -d '\r' | grep -v -e '^-- ' -e '^ok' -e '^malformed inverted index for FTS. table main\.search_' | head -1)
       [ -z "$bad" ] && [ "$(echo 'select count(*)>0 from remote_media;' | "$SQLITE" -batch gp/gphotos0.db 2>/dev/null | tr -d '\r')" = 1 ] && return 0
     fi
     i=$((i + 1)); sleep 10

@@ -71,6 +71,7 @@ echo "== power cut in the middle"
 echo 3 > "$SIM/cut_after"; run "" "" >/dev/null 2>&1; unlink "$SIM/cut_after"
 ok "one file was cut off" "$(q "select count(*) from files where status='copying'")" 1
 echo "== normal run after the restart"
+unset HOME       # as after a real start of the phone
 r=$(run "" ""); has "finishes" "$r" "rc=0"
 ok "all finished" "$(q "select account,status,count(*) from files group by 1,2" | tr '\n' ' ')" "me|cleaned|1 ping|cleaned|5 ping|refused|1 "
 ok "phone copies gone" "$(phone 0)$(phone 10)" 00

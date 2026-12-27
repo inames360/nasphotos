@@ -1,2 +1,3 @@
 #!/bin/sh
+[ -n "$HOME" ] || echo "-- warning: cannot find home directory; cannot read ~/.sqliterc" >&2      # as on the phone at boot
 t=$(mktemp); "$SQLITE_EXE" "$@" > $t; rc=$?; tr -d '\r' < $t; unlink $t; exit $rc
