@@ -1,0 +1,2 @@
+#!/bin/sh
+t=$(mktemp); "$SQLITE_EXE" "$@" > $t; rc=$?; tr -d '\r' < $t; unlink $t; exit $rc

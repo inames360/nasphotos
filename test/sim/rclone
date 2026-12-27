@@ -1,0 +1,13 @@
+#!/bin/sh
+# Simulated rclone: "nas:" is the folder $SIM/nas
+[ -e "$SIM/nas_down" ] && exit 1
+while [ $# -gt 0 ]; do case "$1" in --*) case "$1" in --contimeout|--timeout|--retries|--low-level-retries) shift;; esac; shift;; *) break;; esac; done
+c=$1; shift; [ "$c" = version ] && exit 0
+case $c in
+  lsf) for a; do case "$a" in nas:*) p=${a#nas:};; -R) r=1;; esac; done
+    [ -d "$SIM/nas/$p" ] || exit 3
+    [ -z "$r" ] && { ls "$SIM/nas/$p"; exit 0; }
+    cd "$SIM/nas/$p" && TZ=UTC find . -type f ! -path '*/@eaDir/*' -printf '%TY-%Tm-%Td %TH:%TM:%.2TS\t%s\t%P\n';;
+  copyto) if [ -e "$SIM/cut_after" ]; then n=$(cat "$SIM/cut_after"); [ $n -le 0 ] && { head -c 10 "$SIM/nas/${1#nas:}" > "$2"; kill -9 "$(cat "$SIM/runner")"; exit 1; }; echo $((n-1)) > "$SIM/cut_after"; fi
+    cp "$SIM/nas/${1#nas:}" "$2";;
+esac

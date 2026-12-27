@@ -1,0 +1,12 @@
+# personal files and build results: never commit
+/accounts.conf
+/config.sh
+/rclone.conf
+/make_state.ps1
+*.sha256
+*.db
+*.log
+*.csv
+/build/
+/downloads/
+/module/bin/

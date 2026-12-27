@@ -1,0 +1,6 @@
+id=nasphotos
+name=NAS to Google Photos
+version=v0.1
+versionCode=1
+author=Mi8 toolkit
+description=Every evening: copies new NAS photos to this phone, lets Google Photos back them up for each space, then deletes the phone copies. Off until enabled.
