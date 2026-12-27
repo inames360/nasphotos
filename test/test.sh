@@ -80,7 +80,7 @@ ok "nothing sent twice" "$(echo "select count(*),count(distinct dedup_key) from 
 ok "special characters in scan address" "$(grep -c "it's%20100%25%20%231.HEIC" "$SIM/scans" | sed 's/[1-9][0-9]*/yes/')" yes
 has "notification sent" "$(tail -1 "$SIM/notes")" "ping: "
 ok "NAS untouched" "$(find "$SIM/nas" -type f | wc -l | tr -d ' ')" 11
-has "second run sends nothing" "$(run "" "")" "me: 0 photos, 0 MB. ping: 0 photos"
+sleep 1; has "second run sends nothing" "$(run "" "")" "me: 0 photos, 0 MB. ping: 0 photos"
 
 fi; if group amounts; then
 run "" "" >/dev/null
@@ -97,7 +97,7 @@ fi; if group daily; then
 run "" "" >/dev/null
 echo "== daily limit counts what was already sent"
 np limit files 200 >/dev/null; q "insert into files select 'ping','fake/'||value,'f'||value,1,'','cleaned',strftime('%s','now')-5,0,'' from generate_series(1,197)" 2>/dev/null
-has "limit reached: nothing sent" "$(run "" ping)" "ping: 0 photos"
+sleep 1; has "limit reached: nothing sent" "$(run "" ping)" "ping: 0 photos"
 
 fi; if group problems; then
 run "" "" >/dev/null
