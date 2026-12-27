@@ -9,9 +9,11 @@
     <string name="old_module">模块版本和 App 不匹配</string>
     <string name="old_module_sub">请安装最新的模块并重启手机。</string>
     <string name="no_daemon">后台服务没有运行</string>
-    <string name="no_daemon_sub">请重启手机。</string>
+    <string name="no_daemon_sub">通常一分钟内会自动恢复；如果没有，请重启手机。</string>
     <string name="need_nas">还没有登录 NAS</string>
     <string name="need_nas_sub">点这里输入帐户和密码。</string>
+    <string name="nas_bad">读不到 NAS 文件夹</string>
+    <string name="nas_bad_sub">%s\n请确认 NAS 已开机，并且这个帐户有读取权限。点这里再检查。</string>
     <string name="paused">已暂停</string>
     <string name="paused_sub">不会再复制新照片。%s</string>
     <string name="charged">已停止：开始占用 Google 空间</string>

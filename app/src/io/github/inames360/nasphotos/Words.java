@@ -1,5 +1,8 @@
 package io.github.inames360.nasphotos;
 
+import android.icu.text.Transliterator;
+import android.icu.util.ULocale;
+
 import java.util.Locale;
 
 /** The module reports in English. This turns its known messages into Chinese when the phone is set to Chinese. */
@@ -59,7 +62,11 @@ final class Words {
     static String local(String s) {
         if (!Locale.getDefault().getLanguage().equals("zh")) return s;
         for (String[] w : ZH) s = s.replaceAll(w[0], w[1]);
-        return s;
+        return traditional() ? Transliterator.getInstance("Hans-Hant").transliterate(s) : s;
+    }
+
+    private static boolean traditional() {
+        return ULocale.addLikelySubtags(ULocale.getDefault()).getScript().equals("Hant");
     }
 
     private Words() { }

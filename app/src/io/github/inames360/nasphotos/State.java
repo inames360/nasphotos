@@ -20,8 +20,8 @@ final class State {
 
     static State read() {
         State s = new State();
-        Root.Result r = Root.run("[ -f " + Root.MODULE + "/nasphotos ] || { echo missing; exit 0; }; [ -f " + Root.MODULE
-                + "/lib/app.sh ] || { echo old; exit 0; }; sh " + Root.MODULE + "/nasphotos app", null, 30);
+        Root.Result r = Root.ask("[ -f " + Root.MODULE + "/nasphotos ] || { echo missing; exit 0; }; [ -f " + Root.MODULE
+                + "/lib/app.sh ] || { echo old; exit 0; }; sh " + Root.MODULE + "/nasphotos app", 30);
         if (r.text.equals("missing")) { s.kind = Kind.NO_MODULE; return s; }
         if (r.text.equals("old")) { s.kind = Kind.OLD_MODULE; return s; }
         s.parse(r.text);

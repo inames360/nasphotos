@@ -95,8 +95,8 @@ wait_uploads() {      # $1 account, $2 user, $3 minutes
     [ $rc -eq 2 ] && { WHY="Google charged storage for new photos"; return 2; }
     now=$(date +%s)
     if [ $rc -ne 0 ] || [ "$WAITING" != "$last" ]; then last=$WAITING; stall=$now
-    elif [ $((now - stall)) -ge 1500 ]; then
-      log "$1: no progress for 25 min, reopening Google Photos"; photos_restart "$2"; scan_waiting "$1" "$2"; stall=$now
+    elif [ $((now - stall)) -ge $((CHECK_MIN * 90)) ]; then      # the second look without any change
+      log "$1: no progress for $(( (now - stall) / 60 )) min, reopening Google Photos"; photos_restart "$2"; scan_waiting "$1" "$2"; stall=$now
     fi
   done
   WHY=; return 0

@@ -155,6 +155,8 @@ has "shows the current step" "$(np app)" "stage=ping|copy|3|9"; has "second run 
 unlink "$NP_DATA/lock/pid"; rmdir "$NP_DATA/lock"
 r=$(np app); has "counts after the run" "$r" "account=ping|5|0|1|0|6|6"; ok "no step left over after a run" "$(np app | grep -c "^running")" 0
 touch "$SIM/no_wifi"; has "shows the problem" "$(np app)" "problem=not on Wi-Fi"; unlink "$SIM/no_wifi"
+touch "$SIM/nas_down"; run 1gb ping >/dev/null; has "remembers which NAS folder failed" "$(np app)" "nas_error=homes/ping/Photos"; unlink "$SIM/nas_down"
+nasfile "$P/later.jpg" 700 '2026-11-05 10:00'; run 1gb ping >/dev/null; ok "forgets it once the folder works" "$(np app | grep -c nas_error)" 0
 np pause >/dev/null; has "shows the pause" "$(np app)" "paused=paused by hand"; np resume >/dev/null
 printf "[nas]\ntype = smb\nhost = 10.0.0.1\nuser = reader\npass = SECRET\n" > "$NP_DATA/rclone.conf"; r=$(np app); has "shows NAS address and user" "$r" "nas=10.0.0.1|reader"; ok "never shows the password" "$(echo "$r" | grep -c SECRET)" 0
 fi

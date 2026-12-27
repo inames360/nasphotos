@@ -4,6 +4,7 @@ NP_DATA=${NP_DATA:-/data/adb/nasphotos}
 SQLITE=${SQLITE:-$NP_MOD/bin/sqlite3}
 RCLONE=${RCLONE:-$NP_MOD/bin/rclone}
 TAB=$(printf '\t')
+umask 077
 mkdir -p "$NP_DATA/work/gp" "$NP_DATA/logs"
 cd "$NP_DATA/work" || exit 1          # all paths below are relative to here
 . "$NP_MOD/config.default.sh"           # standard values first, so an older config.sh keeps working

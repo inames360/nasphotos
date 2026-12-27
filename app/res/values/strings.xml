@@ -9,9 +9,11 @@
     <string name="old_module">The module does not fit this app</string>
     <string name="old_module_sub">Install the newest module and restart the phone.</string>
     <string name="no_daemon">The background service is not running</string>
-    <string name="no_daemon_sub">Restart the phone.</string>
+    <string name="no_daemon_sub">It normally comes back within a minute. If not, restart the phone.</string>
     <string name="need_nas">NAS login is missing</string>
     <string name="need_nas_sub">Tap here to enter it.</string>
+    <string name="nas_bad">Cannot read the NAS folder</string>
+    <string name="nas_bad_sub">%s\nCheck that the NAS is on and that this user may read the folder. Tap here to test again.</string>
     <string name="paused">Paused</string>
     <string name="paused_sub">No new photos are copied. %s</string>
     <string name="charged">Stopped: Google storage is being used</string>

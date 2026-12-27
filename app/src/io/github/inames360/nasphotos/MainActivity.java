@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onStart() { super.onStart(); visible = true; refresh(); }
     @Override protected void onStop() { super.onStop(); visible = false; main.removeCallbacks(tick); }
-    @Override protected void onDestroy() { super.onDestroy(); worker.shutdown(); }
+    @Override protected void onDestroy() { super.onDestroy(); background(Root::close); worker.shutdown(); }
 
     // ---- reading and changing the state ----
 
@@ -90,7 +90,8 @@ public class MainActivity extends Activity {
                 reading = false;
                 if (isDestroyed()) return;
                 if (before == changes) show(s);
-                if (visible) main.postDelayed(tick, before == changes ? REFRESH_MS : 200);
+                // without root every look would ask again: wait for a tap or for the app to be opened again
+                if (visible && s.kind != State.Kind.NO_ROOT) main.postDelayed(tick, before == changes ? REFRESH_MS : 200);
             });
         });
     }
@@ -217,6 +218,7 @@ public class MainActivity extends Activity {
         if (!s.on("daemon")) banner(R.string.no_daemon, getString(R.string.no_daemon_sub), cBad, cBadBg);
         else if (paused.contains("charged")) banner(R.string.charged, getString(R.string.charged_sub), cBad, cBadBg);
         else if (!s.has("nas")) banner(R.string.need_nas, getString(R.string.need_nas_sub), cWarn, cWarnBg);
+        else if (s.has("nas_error") && !s.on("running")) banner(R.string.nas_bad, getString(R.string.nas_bad_sub, s.get("nas_error")), cBad, cBadBg);
         else if (s.on("running")) banner(R.string.running, step(s.get("stage")), cAccent, cAccentBg);
         else if (s.has("paused")) banner(R.string.paused, getString(R.string.paused_sub, ""), cWarn, cWarnBg);
         else if (s.has("problem")) banner(R.string.problem, Words.local(s.get("problem")), cWarn, cWarnBg);
@@ -363,6 +365,7 @@ public class MainActivity extends Activity {
 
     private void statusTapped() {
         if (state != null && state.kind == State.Kind.OK && !state.has("nas")) nasLogin();
+        else if (state != null && state.has("nas_error")) report(R.string.doctor, "doctor", 120);
         else refresh();
     }
 

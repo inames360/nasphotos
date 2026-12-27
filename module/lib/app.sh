@@ -17,7 +17,8 @@ done
 echo "idle=$IDLE_MIN"
 echo "last=$(kv_get last_result)"
 if [ -f ../rclone.conf ]; then echo "nas=$(sed -n 's/^host = //p' ../rclone.conf | head -1)|$(sed -n 's/^user = //p' ../rclone.conf | head -1)"; fi
-since=$(kv_get run_began); since=${since:-0}
+[ -f ../nas_error ] && echo "nas_error=$(head -1 ../nas_error)"
+since=$(kv_get run_began); since=${since:-9999999999}
 [ -f ../accounts.conf ] && tr -d '\r' < ../accounts.conf | while IFS='|' read -r name rest; do
   case "$name" in ''|'#'*|*[!A-Za-z0-9_-]*) continue;; esac
   # name|finished|waiting|refused|left on the NAS|this batch|of it finished
