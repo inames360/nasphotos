@@ -69,3 +69,7 @@ Put only the lines you want to change into `/data/adb/nasphotos/config.sh`. All 
 ## Tests
 
 `sh test/run_tests.sh` (Git Bash with `dash`, or Linux) runs the whole logic against a simulated phone, NAS and Google Photos. It needs `sqlite3` on the path or in `SQLITE_EXE`.
+
+## License
+
+[MIT](LICENSE). `rclone` (MIT) and SQLite (public domain) are downloaded by `get_tools.ps1` and are not part of this repository.
