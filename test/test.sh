@@ -124,6 +124,10 @@ t 1169; ok "before 19:30: waits" "$(wc -l < "$SIM/notes" | tr -d ' ')" 0
 p=$(q "select substr(v,12)+0 between 1170 and 1320 from kv where k='plan'"); ok "planned between 19:30 and 22:00" "$p" 1
 t 1321; ok "runs once" "$(wc -l < "$SIM/notes" | tr -d ' ')" 1
 t 1330; ok "not twice a day" "$(wc -l < "$SIM/notes" | tr -d ' ')" 1
+q "delete from kv where k='last_day'; create trigger nolast before insert on kv when new.k='last_day' begin select raise(abort,'locked'); end;"; : > "$SIM/notes"
+NP_NOLOOP=1 dash -c '. $NP_MOD/lib/daemon.sh; now_min() { echo 1330; }; tick; tick; echo "drop trigger nolast;" | $SQLITE -batch ../state.db; tick' 2>/dev/null
+ok "database locked at the end: still once a day" "$(wc -l < "$SIM/notes" | tr -d ' ')" 1
+ok "and the day is noted later" "$(q "select v from kv where k='last_day'")" "$(date +%F)"
 q "delete from kv where k='last_day'"; t 1415; has "too late: notifies" "$(tail -1 "$SIM/notes")" "No upload tonight"
 fi; if group config; then
 echo "== configuration"
