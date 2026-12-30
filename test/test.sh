@@ -125,7 +125,7 @@ nasfile "$P/s/a.jpg" 800 '2026-11-02 10:00'
 has "a stuck clip does not hold up new photos" "$(run 1gb ping)" "rc=0"; ok "new photo sent" "$(st s/a.jpg)" "cleaned:"
 ok "short clip is given up" "$(st s/tiny1.MOV)" "refused:removed"; ok "its phone copy is gone" "$(phone 10)" 0
 ok "the original stays on the NAS" "$([ -s "$SIM/nas/$P/s/tiny1.MOV" ] && echo yes)" yes
-has "and it is not tried again" "$(run 1gb ping)" "ping: 0 photos"
+sleep 1; has "and it is not tried again" "$(run 1gb ping)" "ping: 0 photos"
 fi; if group stuck; then
 run "" "" >/dev/null; echo "CHECK_MIN=55" >> "$NP_DATA/config.sh"
 echo "== normal files that do not move"
