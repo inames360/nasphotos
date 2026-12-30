@@ -4,10 +4,12 @@ echo "$$ $(boot_id)" > ../daemon.pid
 lock_alive || unlock       # left over from a power cut
 log "daemon started"
 why=
+parser_done=
 done_day=             # also kept here: the database may be locked when the run ends, and a day must never run twice
 day_done() { done_day=$day; kv_set last_day "$day"; }
 tick() {
   local x only rc day plan now
+  [ -n "$parser_done" ] || { parser_done=1; [ "$SAFE_PARSER" != 2 ] || parser_fix; }
   if [ -f ../run_now ]; then
     x=$(cat ../run_now); rm -f ../run_now
     only=${x#* }; [ "$only" = "$x" ] && only=

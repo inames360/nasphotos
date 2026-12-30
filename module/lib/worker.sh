@@ -1,5 +1,6 @@
 # One account from start to finish. Results: 0 ok, 1 try again, 2 stop and tell the user.
 WHY=
+FEW_LEFT=${FEW_LEFT:-20}           # this many stuck files must not hold up everything else
 screen_idle() {       # waits until the screen has been off for IDLE_MIN minutes; $1 = how many minutes to wait at most
   local off=0 left=$(( $1 * 2 ))
   while [ $left -gt 0 ]; do
@@ -83,18 +84,21 @@ copy_picked() {       # $1 account, $2 user, $3 folder. Sets COPIED
   return 0
 }
 wait_uploads() {      # $1 account, $2 user, $3 minutes
-  local end last=-1 stall rc now; stall=$(date +%s); end=$(( stall + $3 * 60 ))
+  local end last=-1 stall moved rc now; stall=$(now_s); moved=$stall; end=$(( stall + $3 * 60 ))
   WAITING=$(waiting "$1")
   while [ "$WAITING" -gt 0 ]; do
-    [ "$(date +%s)" -ge $end ] && return 0
+    [ "$(now_s)" -ge $end ] && return 0
     stage upload
     sleep $((CHECK_MIN * 60))
     # somebody opened the other space: wait until the phone is idle again, uploads pause meanwhile
     go_space "$2" 60 || continue
     check_uploads "$1" "$2"; rc=$?
     [ $rc -eq 2 ] && { WHY="Google charged storage for new photos"; return 2; }
-    now=$(date +%s)
-    if [ $rc -ne 0 ] || [ "$WAITING" != "$last" ]; then last=$WAITING; stall=$now
+    now=$(now_s)
+    if parser_fix; then photos_restart "$2"; scan_waiting "$1" "$2"; fi
+    if [ $rc -ne 0 ] || [ "$WAITING" != "$last" ]; then last=$WAITING; stall=$now; moved=$now
+    elif [ "$WAITING" -le $FEW_LEFT ] && [ $((now - moved)) -ge 7200 ]; then
+      log "$1: $WAITING files do not move, going on without them"; return 0
     elif [ $((now - stall)) -ge $((CHECK_MIN * 90)) ]; then      # the second look without any change
       log "$1: no progress for $(( (now - stall) / 60 )) min, reopening Google Photos"; photos_restart "$2"; scan_waiting "$1" "$2"; stall=$now
     fi
@@ -106,6 +110,7 @@ run_account() {
   local rc free mode amount got rest name; STAGE_ACC=$1; WHY=; COPIED=0; WAITING=0
   go_space "$2" "$IDLE_WAIT_MIN" || return 1
   stage check; account_ok "$2" "$6" || { WHY="wrong Google account in this space"; return 2; }
+  [ -n "$DRY" ] || parser_fix
   photos_open "$2"
   # copies cut off by a power loss: remove and copy again
   db "select name from files where account='$1' and status='copying';" > part.txt
@@ -117,7 +122,7 @@ run_account() {
   [ $rc -ne 0 ] && { WHY="cannot read Google Photos"; return 1; }
   if [ "$WAITING" -gt 0 ]; then
     wait_uploads "$1" "$2" 30 || return 2
-    [ "$WAITING" -gt 0 ] && { WHY="$WAITING earlier files are still uploading"; return 1; }
+    [ "$WAITING" -gt $FEW_LEFT ] && { WHY="$WAITING earlier files are still uploading"; return 1; }
   fi
   if [ -n "$9" ]; then
     case "$9" in *files) mode=files; amount=${9%files};; *gb) mode=mb; amount=$(( ${9%gb} * 1024 ));; esac

@@ -10,6 +10,7 @@ np() { dash "$NP_MOD/nasphotos" "$@"; }
 runner='echo $$ > $SIM/runner; . $NP_MOD/lib/load.sh; run_all "$0" "$1"; echo "rc=$? $WHY"'
 run() { dash -c "$runner" "$1" "$2"; }
 q() { echo "$1" | "$SQLITE" -batch "$NP_DATA/state.db"; }
+st() { q "select status||ifnull(':'||note,'') from files where src='$1'"; }
 nasfile() { mkdir -p "$(dirname "$SIM/nas/$1")"; echo "$1" > "$SIM/nas/$1"; truncate -s $(( $2 + ${#1} + 1 )) "$SIM/nas/$1"; touch -d "$3" "$SIM/nas/$1"; }
 phone() { ls "$SIM/media/$1/DCIM/NASImport" 2>/dev/null | wc -l | tr -d ' '; }
 
@@ -33,7 +34,7 @@ User UserInfo{10:security space:13}:
 
 X
 echo 0 > "$SIM/user"; echo 90000 > "$SIM/free_mb"
-for u in 0 10; do echo "create table local_media(dedup_key,filename,filepath,has_upload_permanently_failed); create table remote_media(dedup_key,filename,size_bytes,quota_charged_bytes,server_creation_timestamp); insert into remote_media values('x','IMG_OLD.JPG',1013,1013,1000);" | "$SQLITE" -batch "$SIM/g$u.db"; done
+for u in 0 10; do echo "create table local_media(dedup_key,filename,filepath,has_upload_permanently_failed,duration); create table remote_media(dedup_key,filename,size_bytes,quota_charged_bytes,server_creation_timestamp); insert into remote_media values('x','IMG_OLD.JPG',1013,1013,1000);" | "$SQLITE" -batch "$SIM/g$u.db"; done
 P=homes/ping/Photos
 nasfile "home/Photos/a/IMG_1.jpg" 1000 '2026-12-20 10:00'
 nasfile "home/Photos/a/last year.jpg" 1000 '2025-12-31 10:00'
@@ -115,6 +116,33 @@ has "stays stopped" "$(run 1gb "")" "rc=2"; unlink "$SIM/charge"; np resume >/de
 ok "lock released" "$([ -d "$NP_DATA/lock" ] && echo held || echo free)" free
 ok "always back in space 0" "$(cat "$SIM/user")" 0
 
+fi; if group clips; then
+run "" "" >/dev/null; echo "CHECK_MIN=55" >> "$NP_DATA/config.sh"
+echo "== clips that Google Photos does not send"
+nasfile "$P/s/tiny1.MOV" 300 '2026-11-01 10:00'
+has "short clip alone: no proof that uploads work, kept" "$(run 1gb ping)" "1 files continue"; ok "still waiting" "$(st s/tiny1.MOV)" "on_phone:"
+nasfile "$P/s/a.jpg" 800 '2026-11-02 10:00'
+has "a stuck clip does not hold up new photos" "$(run 1gb ping)" "rc=0"; ok "new photo sent" "$(st s/a.jpg)" "cleaned:"
+ok "short clip is given up" "$(st s/tiny1.MOV)" "refused:removed"; ok "its phone copy is gone" "$(phone 10)" 0
+ok "the original stays on the NAS" "$([ -s "$SIM/nas/$P/s/tiny1.MOV" ] && echo yes)" yes
+has "and it is not tried again" "$(run 1gb ping)" "ping: 0 photos"
+fi; if group stuck; then
+run "" "" >/dev/null; echo "CHECK_MIN=55" >> "$NP_DATA/config.sh"
+echo "== normal files that do not move"
+nasfile "$P/s/hang.mp4" 900 '2026-11-03 10:00'; nasfile "$P/s/b.jpg" 901 '2026-11-03 11:00'; echo 0 > "$SIM/clock"
+has "one stuck normal file: run ends" "$(run 1gb ping)" "1 files continue"; ok "without waiting the full five hours" "$([ "$(cat "$SIM/clock")" -lt 16000 ] && echo yes)" yes
+ok "a normal file is never given up" "$(st s/hang.mp4)" "on_phone:"
+fi; if group reader; then
+run "" "" >/dev/null; echo "CHECK_MIN=55" >> "$NP_DATA/config.sh"
+echo "== crashing video reader"
+touch "$SIM/parser_bad"; nasfile "$P/s/c.jpg" 902 '2026-11-04 10:00'; run 1gb ping >/dev/null
+ok "crashing video reader is replaced, upload goes on" "$(cat "$SIM/parser_fixed") $(st s/c.jpg)" "p cleaned:"
+fi; if group many; then
+run "" "" >/dev/null; echo "CHECK_MIN=55" >> "$NP_DATA/config.sh"
+echo "== many stuck files"
+export FEW_LEFT=2; i=1; while [ $i -le 3 ]; do nasfile "$P/m/M$i.jpg" $((i + 950)) "2026-11-05 10:$((i+10))"; i=$((i+1)); done; touch "$SIM/stuck"; run 1gb ping >/dev/null
+nasfile "$P/s/late.jpg" 990 '2026-11-06 10:00'; has "many stuck files: nothing new on top" "$(run 1gb ping)" "earlier files are still uploading"; ok "not copied" "$(st s/late.jpg)" ""
+unlink "$SIM/stuck"; has "and all go on later" "$(run 1gb ping)" "rc=0"; ok "sent" "$(st s/late.jpg)" "cleaned:"
 fi; if group timer; then
 echo "== daily timer"
 t() { NP_NOLOOP=1 dash -c 'now=$0; . $NP_MOD/lib/daemon.sh; now_min() { echo '"$1"'; }; tick'; }
@@ -135,7 +163,7 @@ cp "$NP_DATA/config.sh" "$SIM/c"; cp "$NP_DATA/accounts.conf" "$SIM/a"
 chk() { dash -c ". \$NP_MOD/lib/load.sh; config_problem"; }
 ok "short old config is fine" "$(chk)" ""
 rm -f "$NP_DATA/config.sh"; ok "no config at all is fine" "$(chk)" ""
-for c in "START_FROM=25:00" "GIVE_UP=7pm" "CHECK_MIN=0" "IDLE_MIN=x" "START_TO=23:45"; do echo "$c" > "$NP_DATA/config.sh"; has "refuses $c" "$(chk)" "config.sh:"; done
+for c in "START_FROM=25:00" "GIVE_UP=7pm" "CHECK_MIN=0" "IDLE_MIN=x" "SAFE_PARSER=on" "START_TO=23:45"; do echo "$c" > "$NP_DATA/config.sh"; has "refuses $c" "$(chk)" "config.sh:"; done
 cp "$SIM/c" "$NP_DATA/config.sh"
 for a in "me|x|home/Photos|2026|2026-01-01|me.sha" "me|0||2026|2026-01-01|me.sha" "me|0|home|26|2026-01-01|me.sha" "me|0|home|2026|1/1/2026|me.sha" "me|0|home|2026|2026-01-01|../x" "a b|0|home|2026|2026-01-01|me.sha" "me|0|home|2026|2026-01-01|new.sha"; do echo "$a" > "$NP_DATA/accounts.conf"; ok "refuses account line: $a" "$([ -n "$(chk)" ] && echo refused)" refused; done
 sed "s/\$/\r/" "$SIM/a" > "$NP_DATA/accounts.conf"; ok "Windows line ends are fine" "$(chk)" ""

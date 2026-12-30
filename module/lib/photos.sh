@@ -44,7 +44,15 @@ check_uploads() {     # $1 account, $2 user
       where account='$1' and status='on_phone' and name in (select n from hit);
     update files set status='refused', done=strftime('%s','now')+0
       where account='$1' and status='on_phone' and name in (select n from ref);
+    -- Google Photos was seen to never send some clips under a second: give up on them when everything else is done and uploads do work
+    create temp table short as select filename n from g.local_media where filepath like '%/DCIM/NASImport/%' and $SHORT_CLIP;
+    update files set status='refused', note='too short', done=strftime('%s','now')+0
+      where account='$1' and status='on_phone' and pushed<=$(now_s)-3600 and name in (select n from short)
+        and not exists (select 1 from files f where f.account='$1' and f.status='on_phone' and f.name not in (select n from short))
+        and exists (select 1 from files f where f.account='$1' and (f.status='uploaded' or (f.status='cleaned' and f.done>=files.pushed)));
     select count(*) from files where account='$1' and note='CHARGED' and status='uploaded';") || return 1
+  db "select src from files where account='$1' and status='refused' and note='too short';" > short.txt || return 1
+  while IFS= read -r name; do log "$1: not taken by Google Photos, shorter than a second: $name"; done < short.txt
   # phone copies of finished files
   db "select name from files where account='$1' and (status='uploaded' or (status='refused' and ifnull(note,'')<>'removed'));" > clean.txt || return 1
   while IFS= read -r name; do
@@ -74,4 +82,5 @@ photos_columns() {    # other versions of Google Photos may store things differe
     case "$c" in *" $n "*) ;; *) log "this version of Google Photos is not supported: $n not found in its database"; return 1;; esac
   done
   case "$c" in *" local_media.has_upload_permanently_failed "*) PERM_FAILED='has_upload_permanently_failed=1';; *) PERM_FAILED='0';; esac
+  case "$c" in *" local_media.duration "*) SHORT_CLIP='duration between 1 and 999';; *) SHORT_CLIP='0';; esac
 }

@@ -17,6 +17,19 @@ photos_open() {
     am start --user "$1" -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$PHOTOS_PKG" >/dev/null 2>&1
 }
 photos_restart() { am force-stop --user "$1" "$PHOTOS_PKG"; sleep 2; photos_open "$1"; }
+parser_crashing() {   # the service that reads videos and HEIC photos dies and is started again, over and over
+  local i=0
+  while [ $i -lt 8 ]; do [ "$(getprop init.svc.mediaextractor)" = restarting ] && return 0; sleep 1; i=$((i + 1)); done
+  return 1
+}
+parser_fix() {        # true when it switched from the phone maker's file reader to Android's own; undone by a restart of the phone
+  local p=vendor.mm.enable.qcom_parser
+  case "$(getprop $p)" in ''|0) return 1;; esac
+  case "$SAFE_PARSER" in 0) return 1;; 2) ;; *) parser_crashing || return 1;; esac
+  setprop $p 0; stop mediaextractor; start mediaextractor
+  [ "$(getprop $p)" = 0 ] || { log "could not switch the video reader"; return 1; }
+  log "switched to Android's own video reader"
+}
 scan_file() {         # $1 user, $2 URL-safe address, $3 plain path
   if [ "$SDK" -ge 30 ] && content call --user "$1" --uri content://media/ --method scan_file --arg "$3" 2>/dev/null | grep -q Result; then return 0; fi
   am broadcast --user "$1" -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "$2" >/dev/null 2>&1

@@ -47,6 +47,7 @@ is_num() { case "$1" in ''|*[!0-9]*) return 1;; esac; }
 to_min() {            # 19:30 -> 1170
   local h=${1%%:*} m=${1##*:}; h=${h#0}; m=${m#0}; echo $(( ${h:-0} * 60 + ${m:-0} ))
 }
+now_s()   { date +%s; }
 now_min() { to_min "$(date +%H:%M)"; }
 
 # ---- daily limit: a switch between "number of files" and "GB" ----
@@ -88,7 +89,7 @@ is_time() { case "$1" in [01][0-9]:[0-5][0-9]|2[0-3]:[0-5][0-9]) return 0;; esac
 config_problem() {
   local v x n=0 seen=' ' name user folder year from hash rest
   for v in START_FROM START_TO GIVE_UP; do eval "x=\$$v"; is_time "$x" || { echo "config.sh: $v must look like 19:30"; return; }; done
-  for v in IDLE_MIN IDLE_WAIT_MIN CHECK_MIN UPLOAD_HOURS KEEP_FREE_GB MIN_BATTERY MAX_TEMP MAIN_USER STOP_IF_CHARGED; do
+  for v in IDLE_MIN IDLE_WAIT_MIN CHECK_MIN UPLOAD_HOURS KEEP_FREE_GB MIN_BATTERY MAX_TEMP MAIN_USER STOP_IF_CHARGED SAFE_PARSER; do
     eval "x=\$$v"; is_num "$x" || { echo "config.sh: $v must be a whole number"; return; }
   done
   [ "$CHECK_MIN" -ge 1 ] && [ "$UPLOAD_HOURS" -ge 1 ] || { echo "config.sh: CHECK_MIN and UPLOAD_HOURS must be at least 1"; return; }
