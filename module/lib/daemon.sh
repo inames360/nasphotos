@@ -7,6 +7,15 @@ why=
 parser_done=
 done_day=             # also kept here: the database may be locked when the run ends, and a day must never run twice
 day_done() { done_day=$day; kv_set last_day "$day"; }
+wifi_out=0
+wifi_watch() {        # a Wi-Fi driver can hang until the phone is restarted
+  local day; [ "$WIFI_RESTART_MIN" -gt 0 ] || return
+  if on_wifi || ! wifi_wanted || ! powered || screen_on || in_call; then wifi_out=0; return; fi
+  wifi_out=$((wifi_out + 1)); [ $wifi_out -ge "$WIFI_RESTART_MIN" ] || return
+  wifi_out=0; day=$(date +%F); [ "$(kv_get wifi_restart)" != "$day" ] || return
+  kv_set wifi_restart "$day"; [ "$(kv_get wifi_restart)" = "$day" ] || return      # not noted down = no restart, or it could go on forever
+  log "no Wi-Fi for $WIFI_RESTART_MIN min, restarting the phone"; restart_phone; sleep 120
+}
 tick() {
   local x only rc day plan now
   [ -n "$parser_done" ] || { parser_done=1; [ "$SAFE_PARSER" != 2 ] || parser_fix; }
@@ -18,6 +27,7 @@ tick() {
     return
   fi
   [ "$(kv_get enabled)" = 1 ] || return
+  wifi_watch
   if powered; then wake_lock; else wake_unlock; fi          # keep the clock running while on the charger
   day=$(date +%F); [ "$(kv_get last_day)" = "$day" ] && return
   [ "$done_day" = "$day" ] && { kv_set last_day "$day"; return; }

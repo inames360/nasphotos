@@ -157,13 +157,25 @@ NP_NOLOOP=1 dash -c '. $NP_MOD/lib/daemon.sh; now_min() { echo 1330; }; tick; ti
 ok "database locked at the end: still once a day" "$(wc -l < "$SIM/notes" | tr -d ' ')" 1
 ok "and the day is noted later" "$(q "select v from kv where k='last_day'")" "$(date +%F)"
 q "delete from kv where k='last_day'"; t 1415; has "too late: notifies" "$(tail -1 "$SIM/notes")" "No upload tonight"
+fi; if group wifi; then
+echo "== hanging Wi-Fi"
+w() { NP_NOLOOP=1 dash -c '. $NP_MOD/lib/daemon.sh; i=0; while [ $i -lt '"$1"' ]; do wifi_watch; i=$((i+1)); done'; }
+boots() { cat "$SIM/reboots" 2>/dev/null | wc -l | tr -d ' '; }
+touch "$SIM/no_wifi"; w 4; ok "off by default" "$(boots)" 0
+echo "WIFI_RESTART_MIN=3" >> "$NP_DATA/config.sh"
+w 2; ok "short outage: no restart" "$(boots)" 0
+for c in unplugged wifi_off call screen_on; do touch "$SIM/$c"; w 4; ok "no restart: $c" "$(boots)" 0; unlink "$SIM/$c"; done
+q "create trigger nowifi before insert on kv when new.k='wifi_restart' begin select raise(abort,'locked'); end;"; w 4 2>/dev/null; ok "cannot note it down: no restart" "$(boots)" 0; q "drop trigger nowifi"
+w 4; ok "restarts" "$(boots)" 1; w 7; ok "once a day" "$(boots)" 1
+q "update kv set v='2026-01-01' where k='wifi_restart'"; w 4; ok "again on another day" "$(boots)" 2
+unlink "$SIM/no_wifi"; q "update kv set v='2026-01-01' where k='wifi_restart'"; w 4; ok "Wi-Fi fine: no restart" "$(boots)" 2
 fi; if group config; then
 echo "== configuration"
 cp "$NP_DATA/config.sh" "$SIM/c"; cp "$NP_DATA/accounts.conf" "$SIM/a"
 chk() { dash -c ". \$NP_MOD/lib/load.sh; config_problem"; }
 ok "short old config is fine" "$(chk)" ""
 rm -f "$NP_DATA/config.sh"; ok "no config at all is fine" "$(chk)" ""
-for c in "START_FROM=25:00" "GIVE_UP=7pm" "CHECK_MIN=0" "IDLE_MIN=x" "SAFE_PARSER=on" "START_TO=23:45"; do echo "$c" > "$NP_DATA/config.sh"; has "refuses $c" "$(chk)" "config.sh:"; done
+for c in "START_FROM=25:00" "GIVE_UP=7pm" "CHECK_MIN=0" "IDLE_MIN=x" "SAFE_PARSER=on" "WIFI_RESTART_MIN=-1" "START_TO=23:45"; do echo "$c" > "$NP_DATA/config.sh"; has "refuses $c" "$(chk)" "config.sh:"; done
 cp "$SIM/c" "$NP_DATA/config.sh"
 for a in "me|x|home/Photos|2026|2026-01-01|me.sha" "me|0||2026|2026-01-01|me.sha" "me|0|home|26|2026-01-01|me.sha" "me|0|home|2026|1/1/2026|me.sha" "me|0|home|2026|2026-01-01|../x" "a b|0|home|2026|2026-01-01|me.sha" "me|0|home|2026|2026-01-01|new.sha"; do echo "$a" > "$NP_DATA/accounts.conf"; ok "refuses account line: $a" "$([ -n "$(chk)" ] && echo refused)" refused; done
 sed "s/\$/\r/" "$SIM/a" > "$NP_DATA/accounts.conf"; ok "Windows line ends are fine" "$(chk)" ""

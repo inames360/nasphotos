@@ -46,6 +46,9 @@ google_accounts() {   # names of the Google accounts in one space, lower case, o
 }
 powered()      { dumpsys battery | grep -Eq '(AC|USB|Wireless|Dock) powered: *true'; }
 on_wifi()      { cat /sys/class/net/wlan*/operstate 2>/dev/null | grep -q '^up'; }
+wifi_wanted()  { [ "$(settings get global wifi_on)" != 0 ] && [ "$(settings get global airplane_mode_on)" != 1 ]; }
+in_call()      { dumpsys telephony.registry | grep -Eq 'mCallState=[12]'; }
+restart_phone() { /system/bin/reboot; }      # with the full path: busybox has a reboot that does not shut down cleanly
 health() {            # prints the reason when something is wrong
   local m b l t why
   [ "$(id -u)" = 0 ] || { echo "no root"; return 1; }

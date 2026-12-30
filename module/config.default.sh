@@ -14,4 +14,5 @@ MAIN_USER=0          # Android user (space) to return to at the end
 PHOTOS_PKG=com.google.android.apps.photos
 REQUIRE_MODULE=      # id of a module that must be active before anything is uploaded; empty = no check
 SAFE_PARSER=1        # Qualcomm phones: some iPhone files crash the maker's video reader, then nothing uploads. 1 = use Android's own reader once that happens, 2 = always from boot, 0 = never. Lasts until the next restart
+WIFI_RESTART_MIN=0   # restart the phone when Wi-Fi is on but could not connect for this many minutes; only on the charger, screen off, no call, once a day. 0 = never. Not useful with a screen lock: photos stay locked after a restart
 STOP_IF_CHARGED=0    # 1 = stop and notify as soon as a new upload counts against the Google storage; 0 = that is fine

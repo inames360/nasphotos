@@ -15,7 +15,11 @@ scan_file()    { echo "$2" >> "$SIM/scans"; }
 media_dir()    { echo "$SIM/media/$1/DCIM/NASImport"; }
 own_file()     { [ -e "$2" ]; }
 google_accounts() { accounts_of "$1" < "$SIM/dumpsys_account"; }
-powered()      { :; }
+powered()      { [ ! -e "$SIM/unplugged" ]; }
+on_wifi()      { [ ! -e "$SIM/no_wifi" ]; }
+wifi_wanted()  { [ ! -e "$SIM/wifi_off" ]; }
+in_call()      { [ -e "$SIM/call" ]; }
+restart_phone() { echo x >> "$SIM/reboots"; }
 health()       { local w; w=$(config_problem); [ -z "$w" ] || { echo "$w"; return 1; }; [ ! -e "$SIM/no_wifi" ] || { echo "not on Wi-Fi"; return 1; }; }
 free_mb()      { cat "$SIM/free_mb"; }
 wake_lock()    { :; }

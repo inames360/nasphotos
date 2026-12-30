@@ -84,12 +84,14 @@ copy_picked() {       # $1 account, $2 user, $3 folder. Sets COPIED
   return 0
 }
 wait_uploads() {      # $1 account, $2 user, $3 minutes
-  local end last=-1 stall moved rc now; stall=$(now_s); moved=$stall; end=$(( stall + $3 * 60 ))
+  local end last=-1 stall moved wifi rc now; stall=$(now_s); moved=$stall; wifi=$stall; end=$(( stall + $3 * 60 ))
   WAITING=$(waiting "$1")
   while [ "$WAITING" -gt 0 ]; do
     [ "$(now_s)" -ge $end ] && return 0
     stage upload
     sleep $((CHECK_MIN * 60))
+    if on_wifi; then wifi=$(now_s)
+    elif [ $(( $(now_s) - wifi )) -ge 1800 ]; then log "$1: no Wi-Fi, stopping for now"; return 0; fi
     # somebody opened the other space: wait until the phone is idle again, uploads pause meanwhile
     go_space "$2" 60 || continue
     check_uploads "$1" "$2"; rc=$?
